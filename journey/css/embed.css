@@ -60,3 +60,13 @@ html, body { overflow: hidden; }
 .cpin span { font-size: 16.5px; }
 .cpin em { font-size: 13px; }
 .city-foot { font-size: 18px; }
+
+/* cpf-method (slide 7): the method scene's first step, built a part per click */
+.me-head { top: 9vh; }
+.me-head h2 { font-size: 66px; line-height: 1.08; }
+.me-head .kicker { font-size: 17px; }
+.cpf-say { display: inline-block; }
+.me-cols { width: 1560px; bottom: 76px; gap: 56px; }
+.me-col .n { width: 44px; height: 44px; font-size: 19px; margin-bottom: 14px; }
+.me-col b { font-size: 31px; margin-bottom: 10px; }
+.me-col p { max-width: 420px; font-size: 22px; line-height: 1.4; }

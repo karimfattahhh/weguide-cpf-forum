@@ -65,6 +65,55 @@ export function addCpfScenes(SCENES) {
     return s.tween(dur, e => { sheet.mat.opacity = e; }, 'cpf-fade').then(() => { if (restoreRender) { clearRoom(s, maya); endFade(); } });
   }
 
+  // ---- cpf-method: the method scene's first step, built one part per click (slide 7) ----
+  // The journey site shows the three parts together. Here the framework stands alone first, the AI orb joins on
+  // the first click and the counselor on the second, when the line linking the three lights up. The words and
+  // the pieces are that scene's own; only the order they arrive in is ours.
+  const method = SCENES.find(s => s.id === 'method');
+  if (method) {
+    let parts = [], shown = [];
+    // the scene's own markup, up to its second step; its second and third columns and sentences wait for their clicks
+    const html = method.html.split('<div class="me-b"')[0]
+      .replace('class="me-col enter d3"', 'class="me-col" data-step="1"')
+      .replace('class="me-col enter d4 hi"', 'class="me-col hi" data-step="2"')
+      .replace('Designed by people. Assisted by AI.<br>Reviewed by counselors.',
+        'Designed by people. <span class="cpf-say" data-step="1">Assisted by AI.</span><br><span class="cpf-say" data-step="2">Reviewed by counselors.</span>');
+    const grow = (s, n, instant) => {
+      const objs = parts[n] || [];
+      objs.forEach(o => { o.visible = true; });
+      const run = e => objs.forEach(o => o.scale.copy(o.userData.cpfFull).multiplyScalar(Math.max(0.001, e)));
+      if (instant) run(1); else s.tween(900, e => run(1 - Math.pow(1 - e, 3)), 'cpf-grow' + n);
+      (shown[n] || []).forEach(o => { o.visible = true; });
+    };
+    SCENES.push({
+      id: 'cpf-method', chapter: 'story', set: 'void', steps: 3,
+      backdrop: method.backdrop, html,
+      async enter(ctx, t) {
+        await method.enter.call(this, ctx, t);
+        const s = ctx.stage, m = s.methodProps(true), peds = s._peds, c = s.actors.counselor;
+        // what grows in on each click, and what simply switches on with it (the pulse is resized every frame by its own animation)
+        parts = [[], [peds[1], m.orb], [peds[2], c && c.group].filter(Boolean)];
+        shown = [[], [], [m.tube, m.pulse]];
+        parts.flat().forEach(o => { o.userData.cpfFull = o.scale.clone(); o.scale.setScalar(0.001); o.visible = false; });
+        shown.flat().forEach(o => { o.visible = false; });
+      },
+      at: {
+        1: (ctx, t, instant) => grow(ctx.stage, 1, instant),
+        2: (ctx, t, instant) => {
+          const s = ctx.stage, c = s.actors.counselor;
+          grow(s, 2, instant);
+          if (c && !instant) setTimeout(() => { if (!ctx.alive(t)) return; c.setMode('wave'); setTimeout(() => c.setMode('idle'), 1500); }, 700);
+        },
+      },
+      leave(ctx) {
+        const s = ctx.stage; [1, 2].forEach(n => s.cancel('cpf-grow' + n));
+        parts.flat().forEach(o => { if (o.userData.cpfFull) o.scale.copy(o.userData.cpfFull); o.visible = true; });
+        parts = []; shown = [];
+        method.leave.call(this, ctx);
+      },
+    });
+  }
+
   // right after the breakfast scene, so the journey's own "next" leads here and the move plays in one shot
   SCENES.splice(SCENES.indexOf(home) + 1, 0, {
     id: 'cpf-solo', chapter: 'story', set: 'house', maya: true, steps: 1, offset: 0,
